@@ -1,0 +1,29 @@
+{
+  "name": "seedfinder-ai-website",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Find real Minecraft seeds with AI — Java + Bedrock, versions, coordinates, source websites, daily picks, favorites, and a creator community.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "next": "15.2.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "@supabase/supabase-js": "^2.47.0",
+    "@supabase/ssr": "^0.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@types/react": "^18.3.12",
+    "typescript": "^5.7.0",
+    "eslint": "^8.57.0",
+    "eslint-config-next": "15.2.0"
+  },
+  "engines": {
+    "node": ">=18.17.0"
+  }
+}
