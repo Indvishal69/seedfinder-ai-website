@@ -13,12 +13,18 @@ export default function DailySeeds({ onCopySeed }: { onCopySeed: (seed: string) 
   const [toast, setToast] = useState('');
 
   useEffect(() => {
-    setSeed(dailySeed());
+    // Use the freshly computed seed: the `seed` state is still null inside this effect,
+    // which made the heart always show "not favorited".
+    const today = dailySeed();
+    setSeed(today);
     (async () => {
-      if (!user) return;
+      if (!user) {
+        setFavorited(false);
+        return;
+      }
       try {
         const favs = await getUserFavorites(user.id);
-        setFavorited(favs.some((f: any) => f.seed === seed?.seed));
+        setFavorited(favs.some((f: any) => f.seed === today?.seed));
       } catch {
         /* ignore */
       }

@@ -6,50 +6,30 @@ import { useAuth } from './components/AuthContext';
 import AuthModal from './components/AuthModal';
 import UserMenu from './components/UserMenu';
 import DailySeeds from './components/DailySeeds';
-import { saveUserFavorite, getUserFavorites, removeUserFavorite, saveSearchHistory } from './lib/supabase';
+import { saveUserFavorite, getUserFavoriteRows, removeUserFavorite, saveSearchHistory } from './lib/supabase';
 import { POPULAR_TAGS } from './lib/tags';
+import type { ApiResult, SeedResult } from './lib/seedTypes';
+import { normalizeSources, seedTags, uniqueSeeds } from './lib/seedTypes';
+import { PRELOADED_SEEDS } from './lib/preloadedSeeds';
+import { copyToClipboard } from './lib/clipboard';
+import ExportButtons from './components/ExportButtons';
+import {
+  LOOSE_MATCH,
+  STRICT_MATCH,
+  buildShareUrl,
+  collectTags,
+  filterSeeds,
+  matchSeedsToQuery,
+  parseShareParams,
+  pickRandomSeed,
+  pushRecentSearch,
+  seedKey,
+  sortSeeds,
+  type EditionFilter,
+  type LibrarySort,
+  type SearchParams
+} from './lib/seedLibrary';
 
-type Feature = {
-  name?: string;
-  type?: string;
-  coordinates?: string;
-  description?: string;
-};
-
-type Source = {
-  title?: string;
-  url?: string;
-  website?: string;
-  evidence?: string;
-};
-
-type SeedResult = {
-  title?: string;
-  seed?: string;
-  edition?: string;
-  version?: string;
-  spawn?: string;
-  confidence?: string;
-  tags?: string[];
-  whyMatches?: string;
-  features?: Feature[];
-  sources?: Source[];
-  notes?: string;
-  id?: string;
-};
-
-type ApiResult = {
-  query: string;
-  generatedAt: string;
-  disclaimer?: string;
-  seeds: SeedResult[];
-  websitesUsed?: Source[];
-  rawGroundingSources?: Source[];
-  provider?: string;
-  providerMode?: string;
-  cached?: boolean;
-  requestedResults?: number;
-};
 
 const examples = [
   'Java 1.21 seed with a village near spawn, trial chamber nearby, and a beautiful mountain valley',
@@ -63,150 +43,17 @@ const examples = [
 
 const SAVED_SEARCHES_KEY = 'seedfinder:saved-searches:v1';
 const SAVED_SEEDS_KEY = 'seedfinder:saved-seeds:v1';
+const RECENT_SEARCHES_KEY = 'seedfinder:recent-searches:v1';
+const LIBRARY_PAGE_SIZE = 12;
 
-const PRELOADED_SEEDS: SeedResult[] = [
-  {
-    title: 'Quick Minecraft 1.21 Beginning',
-    seed: '-6538244134311383951',
-    edition: 'Java',
-    version: '1.21',
-    spawn: 'Desert spawn with a village nearby.',
-    confidence: 'Preloaded',
-    whyMatches: 'A strong starter seed with a village and quick trial chamber access.',
-    features: [
-      { name: 'Desert Village', type: 'Village', coordinates: 'X: 160 Z: 50', description: 'Village close to spawn.' },
-      { name: 'Trial Chamber', type: 'Trial Chamber', coordinates: 'below/near village', description: 'Source describes quick trial chamber access.' }
-    ],
-    sources: [
-      {
-        title: '25 Best Minecraft 1.21 Seeds to Try (Java & Bedrock) - Beebom',
-        website: 'beebom.com',
-        url: 'https://beebom.com/best-minecraft-1-21-seeds/',
-        evidence: 'Source lists Seed Code -6538244134311383951 for Java 1.21 with village coordinates.'
-      }
-    ],
-    notes: 'Preloaded library seed. Verify in the listed version before long-term play.'
-  },
-  {
-    title: 'Village in Ancient City Spawn',
-    seed: '2422215857861955386',
-    edition: 'Java',
-    version: '1.20 - 1.21.11',
-    spawn: 'Spawn coordinates around X: 19 Y: -50 Z: -7.',
-    confidence: 'Preloaded',
-    whyMatches: 'Village-focused Java seed with ancient city and multiple nearby structures listed by source.',
-    features: [
-      { name: 'Village #1', type: 'Village', coordinates: '179, -720', description: 'Plains village.' },
-      { name: 'Village #2', type: 'Village', coordinates: '784, -272', description: 'Plains village.' },
-      { name: 'Woodland Mansion', type: 'Mansion', coordinates: '495, 843', description: 'Mansion listed by source.' }
-    ],
-    sources: [
-      {
-        title: 'Village in ancient city spawn - WiseHosting',
-        website: 'wisehosting.com',
-        url: 'https://wisehosting.com/minecraft-seeds/village-in-ancient-city-spawn',
-        evidence: 'Source lists Java seed 2422215857861955386 with 1.20-1.21.11 compatibility and coordinates.'
-      }
-    ],
-    notes: 'Preloaded library seed. Verify coordinates in your exact version.'
-  },
-  {
-    title: 'Isolated Village on an Ocean',
-    seed: '-2621657933082943030',
-    edition: 'Java',
-    version: '1.20 - 1.21.11',
-    spawn: 'Spawn coordinates around X: 5 Y: 63 Z: 3.',
-    confidence: 'Preloaded',
-    whyMatches: 'A Java ocean/village seed with multiple villages and stronghold details listed by source.',
-    features: [
-      { name: 'Taiga Village', type: 'Village', coordinates: '847, 97', description: 'Village listed by source.' },
-      { name: 'Plains Village', type: 'Village', coordinates: '1184, 592', description: 'Village listed by source.' },
-      { name: 'Stronghold', type: 'Stronghold', coordinates: '1636, -428', description: 'Stronghold listed by source.' }
-    ],
-    sources: [
-      {
-        title: 'Isolated village on an ocean - WiseHosting',
-        website: 'wisehosting.com',
-        url: 'https://wisehosting.com/minecraft-seeds/isolated-village-on-an-ocean',
-        evidence: 'Source lists Java seed -2621657933082943030 with version compatibility and coordinates.'
-      }
-    ],
-    notes: 'Preloaded library seed. Good for ocean/village searches.'
-  },
-  {
-    title: 'Multiple Structures Spawn',
-    seed: '-767300786513247025',
-    edition: 'Java',
-    version: '1.20 - 1.21.11',
-    spawn: 'Spawn coordinates around X: 10 Y: 95 Z: 2.',
-    confidence: 'Preloaded',
-    whyMatches: 'A structure-heavy Java seed with villages, ancient cities, stronghold, and mansion.',
-    features: [
-      { name: 'Village #1', type: 'Village', coordinates: '79, 639', description: 'Plains village.' },
-      { name: 'Ancient City #1', type: 'Ancient City', coordinates: '-232, -136', description: 'Ancient city listed by source.' },
-      { name: 'Woodland Mansion', type: 'Mansion', coordinates: '-863, 1520', description: 'Mansion listed by source.' }
-    ],
-    sources: [
-      {
-        title: 'Multiple structures spawn - WiseHosting',
-        website: 'wisehosting.com',
-        url: 'https://wisehosting.com/minecraft-seeds/multiple-structures-spawn',
-        evidence: 'Source lists Java seed -767300786513247025 with multiple structures and coordinates.'
-      }
-    ],
-    notes: 'Preloaded library seed. Useful for structure-heavy searches.'
-  },
-  {
-    title: 'Twin Islands: Badlands and Jungle',
-    seed: '7850875',
-    edition: 'Java / Bedrock terrain',
-    version: '1.20',
-    spawn: 'Large vertical islands around spawn.',
-    confidence: 'Preloaded',
-    whyMatches: 'Island seed with badlands and jungle island features listed by source.',
-    features: [
-      { name: 'Badlands Island', type: 'Biome / Island', coordinates: 'near spawn', description: 'Small badlands island topped with trees.' },
-      { name: 'Jungle Island', type: 'Biome / Island', coordinates: 'near spawn', description: 'Larger jungle island near spawn.' }
-    ],
-    sources: [
-      {
-        title: 'The best Minecraft seeds in 2026 - PC Gamer',
-        website: 'pcgamer.com',
-        url: 'https://www.pcgamer.com/best-minecraft-seeds/',
-        evidence: 'Source lists Seed 7850875 with version 1.20 and twin-island description.'
-      }
-    ],
-    notes: 'Preloaded library seed. Verify exact structure placement in your edition.'
-  },
-  {
-    title: 'Java & Bedrock Plains Village Hub',
-    seed: '9137002542963915989',
-    edition: 'Java / Bedrock',
-    version: '1.21',
-    spawn: 'Plains village near spawn.',
-    confidence: 'Preloaded',
-    whyMatches: 'Village-focused 1.21 seed listed for both Java and Bedrock.',
-    features: [
-      { name: 'Plains Village', type: 'Village', coordinates: 'near spawn', description: 'Village close to spawn according to source.' },
-      { name: 'Trial Chambers', type: 'Trial Chamber', coordinates: 'nearby', description: 'Accessible trial chambers listed by source.' },
-      { name: 'Ancient City', type: 'Ancient City', coordinates: 'nearby', description: 'Ancient city listed by source.' }
-    ],
-    sources: [
-      {
-        title: 'Minecraft Village Seeds - ExitLag',
-        website: 'exitlag.com',
-        url: 'https://www.exitlag.com/blog/minecraft-village-seeds/',
-        evidence: 'Source lists Seed 9137002542963915989 for Java & Bedrock 1.21.'
-      }
-    ],
-    notes: 'Preloaded library seed. Verify in-game before long-term play.'
-  }
-];
 
 type SavedSearch = {
   key: string;
   result: ApiResult;
 };
+
+/** A row of the user's `favorites` table: `id` is the row id, `seed` the saved seed. */
+type FavoriteRow = { id: string; seed: SeedResult };
 
 function makeLocalSearchKey(query: string, edition: string, version: string, count: string) {
   return JSON.stringify({
@@ -217,47 +64,7 @@ function makeLocalSearchKey(query: string, edition: string, version: string, cou
   });
 }
 
-function uniqueSeeds(seeds: SeedResult[]) {
-  const seen = new Set<string>();
-  return seeds.filter((seed) => {
-    const key = `${seed.seed || seed.title}-${seed.edition || ''}-${seed.version || ''}`.toLowerCase();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
 
-function seedTags(seed: SeedResult) {
-  const fromSeed = Array.isArray(seed.tags) ? seed.tags : [];
-  const generated = [
-    seed.edition,
-    seed.version,
-    ...(seed.features || []).flatMap((feature) => [feature.type, feature.name])
-  ];
-
-  const seen = new Set<string>();
-  return [...fromSeed, ...generated]
-    .map((tag) => String(tag || '').trim())
-    .filter((tag) => tag && tag.length <= 32)
-    .filter((tag) => {
-      const key = tag.toLowerCase();
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .slice(0, 6);
-}
-
-function normalizeSources(sources?: Source[]) {
-  if (!sources) return [];
-  const seen = new Set<string>();
-  return sources.filter((source) => {
-    const key = source.url || `${source.title}-${source.website}`;
-    if (!key || seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
 
 function HomeContent() {
   const { user } = useAuth();
@@ -275,10 +82,18 @@ function HomeContent() {
   const [activeSeedTab, setActiveSeedTab] = useState<'preloaded' | 'saved'>('saved');
   const [activePageTab, setActivePageTab] = useState<'finder' | 'daily' | 'favorites' | 'other'>('finder');
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [favorites, setFavorites] = useState<SeedResult[]>([]);
+  const [favoriteRows, setFavoriteRows] = useState<FavoriteRow[]>([]);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [lastSearch, setLastSearch] = useState<SearchParams | null>(null);
+  const [libText, setLibText] = useState('');
+  const [libEdition, setLibEdition] = useState<EditionFilter>('all');
+  const [libTag, setLibTag] = useState('');
+  const [libSort, setLibSort] = useState<LibrarySort>('default');
+  const [libVisible, setLibVisible] = useState(LIBRARY_PAGE_SIZE);
   const [toastMessage, setToastMessage] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const resultsRef = useRef<HTMLElement | null>(null);
+  const autoRanRef = useRef(false);
 
   const allSources = useMemo(() => {
     const fromSeeds = result?.seeds?.flatMap((seed) => seed.sources || []) || [];
@@ -289,6 +104,13 @@ function HomeContent() {
   const librarySeeds = useMemo(() => uniqueSeeds([...PRELOADED_SEEDS, ...globalSeeds, ...savedSeeds]), [globalSeeds, savedSeeds]);
   const aiSavedSeeds = useMemo(() => uniqueSeeds([...globalSeeds, ...savedSeeds]), [globalSeeds, savedSeeds]);
   const activeLibrarySeeds = activeSeedTab === 'preloaded' ? PRELOADED_SEEDS : aiSavedSeeds;
+  const favorites = useMemo(() => favoriteRows.map((row) => row.seed), [favoriteRows]);
+  const libraryTags = useMemo(() => collectTags(activeLibrarySeeds, 12), [activeLibrarySeeds]);
+  const visibleLibrarySeeds = useMemo(
+    () => sortSeeds(filterSeeds(activeLibrarySeeds, { text: libText, edition: libEdition, tag: libTag }), libSort),
+    [activeLibrarySeeds, libText, libEdition, libTag, libSort]
+  );
+  const libraryFiltersActive = Boolean(libText.trim() || libEdition !== 'all' || libTag);
 
   function showToast(message: string) {
     setToastMessage(message);
@@ -303,6 +125,15 @@ function HomeContent() {
       setSavedSeeds([]);
     }
 
+    try {
+      const recent = JSON.parse(localStorage.getItem(RECENT_SEARCHES_KEY) || '[]');
+      if (Array.isArray(recent)) {
+        setRecentSearches(recent.filter((item): item is string => typeof item === 'string').slice(0, 8));
+      }
+    } catch {
+      setRecentSearches([]);
+    }
+
     fetch('/api/seed-library')
       .then((response) => response.json())
       .then((data) => {
@@ -315,13 +146,37 @@ function HomeContent() {
   // Load favorites when user logs in
   useEffect(() => {
     if (user) {
-      getUserFavorites(user.id)
-        .then((favs) => setFavorites(favs as SeedResult[]))
-        .catch(() => setFavorites([]));
+      loadFavoriteRows(user.id);
     } else {
-      setFavorites([]);
+      setFavoriteRows([]);
     }
   }, [user]);
+
+  // A shared link (/?q=...) runs its search as soon as the page opens.
+  useEffect(() => {
+    if (autoRanRef.current) return;
+    autoRanRef.current = true;
+    const shared = parseShareParams(window.location.search);
+    if (!shared) return;
+    setQuery(shared.query);
+    setEdition(shared.edition);
+    setVersion(shared.version);
+    setCount(shared.count);
+    void runSearch(shared);
+  }, []);
+
+  async function loadFavoriteRows(userId: string) {
+    try {
+      const rows = await getUserFavoriteRows(userId);
+      setFavoriteRows(
+        rows
+          .filter((row: any) => row?.id && row?.seed)
+          .map((row: any) => ({ id: String(row.id), seed: row.seed as SeedResult }))
+      );
+    } catch {
+      setFavoriteRows([]);
+    }
+  }
 
   function openFinder() {
     setActivePageTab('finder');
@@ -367,7 +222,8 @@ function HomeContent() {
 
   function saveAiResult(searchKey: string, data: ApiResult) {
     try {
-      const nextSeeds = uniqueSeeds([...(data.seeds || []), ...savedSeeds]).slice(0, 80);
+      const stored = JSON.parse(localStorage.getItem(SAVED_SEEDS_KEY) || '[]');
+      const nextSeeds = uniqueSeeds([...(data.seeds || []), ...(Array.isArray(stored) ? stored : [])]).slice(0, 80);
       setSavedSeeds(nextSeeds);
       setGlobalSeeds((current) => uniqueSeeds([...(data.seeds || []), ...current]).slice(0, 120));
       localStorage.setItem(SAVED_SEEDS_KEY, JSON.stringify(nextSeeds));
@@ -380,38 +236,9 @@ function HomeContent() {
     }
   }
 
-  function findLibraryMatches(minMatches = 1) {
-    const terms = query
-      .toLowerCase()
-      .replace(/[^a-z0-9\s.-]/g, ' ')
-      .split(/\s+/)
-      .filter((term) => term.length >= 3);
-
-    const scored = librarySeeds
-      .map((seed) => {
-        const haystack = [
-          seed.seed,
-          seed.title,
-          seed.edition,
-          seed.version,
-          seed.spawn,
-          seed.whyMatches,
-          seed.notes,
-          ...(seed.tags || []),
-          ...(seed.features || []).flatMap((feature) => [feature.name, feature.type, feature.description, feature.coordinates])
-        ]
-          .join(' ')
-          .toLowerCase();
-
-        const exactSeedMatch = seed.seed && query.toLowerCase().includes(String(seed.seed).toLowerCase());
-        const score = (exactSeedMatch ? 100 : 0) + terms.reduce((total, term) => total + (haystack.includes(term) ? 1 : 0), 0);
-        return { seed, score };
-      })
-      .filter((item) => item.score >= minMatches)
-      .sort((a, b) => b.score - a.score)
-      .map((item) => item.seed);
-
-    return scored.slice(0, Number(count) || 5);
+  /** Saved seeds that fit a search. `strict` = good enough to answer without asking the AI. */
+  function findLibraryMatches(strict: boolean, searchText: string, resultCount: string) {
+    return matchSeedsToQuery(librarySeeds, searchText, strict ? STRICT_MATCH : LOOSE_MATCH, Number(resultCount) || 5);
   }
 
   function scrollToResults() {
@@ -425,46 +252,115 @@ function HomeContent() {
       setShowAuthModal(true);
       return;
     }
+    if (favoriteRows.some((row) => seedKey(row.seed) === seedKey(seed))) {
+      showToast('❤️ Already in your favorites');
+      return;
+    }
     try {
       await saveUserFavorite(user.id, seed as Record<string, unknown>);
-      const updated = await getUserFavorites(user.id);
-      setFavorites(updated as SeedResult[]);
+      await loadFavoriteRows(user.id);
       showToast('❤️ Added to favorites!');
     } catch {
       showToast('Failed to save favorite');
     }
   }
 
-  async function removeFromFavorites(favoriteId: string) {
+  async function removeFromFavorites(rowId: string) {
     if (!user) return;
     try {
-      await removeUserFavorite(favoriteId);
-      const updated = await getUserFavorites(user.id);
-      setFavorites(updated as SeedResult[]);
+      await removeUserFavorite(rowId);
+      await loadFavoriteRows(user.id);
       showToast('Removed from favorites');
     } catch {
       showToast('Failed to remove favorite');
     }
   }
 
-  async function submit(e: FormEvent<HTMLFormElement>) {
+  function rememberSearch(text: string) {
+    setRecentSearches((current) => {
+      const next = pushRecentSearch(current, text);
+      try {
+        localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next));
+      } catch {
+        // Storage can be blocked; recent searches just will not persist.
+      }
+      return next;
+    });
+  }
+
+  function clearRecentSearches() {
+    setRecentSearches([]);
+    try {
+      localStorage.removeItem(RECENT_SEARCHES_KEY);
+    } catch {
+      // ignore
+    }
+  }
+
+  async function shareResults() {
+    if (!lastSearch) return;
+    const url = buildShareUrl(window.location.origin, lastSearch);
+    try {
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ title: 'SeedFinder AI — Minecraft seeds', text: `Minecraft seeds for: ${lastSearch.query}`, url });
+        return;
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return; // share sheet closed
+    }
+    showToast((await copyToClipboard(url)) ? '🔗 Link copied — opening it runs this search' : 'Could not copy the link');
+  }
+
+  function switchSeedTab(tab: 'preloaded' | 'saved') {
+    setActiveSeedTab(tab);
+    setLibTag('');
+    setLibVisible(LIBRARY_PAGE_SIZE);
+  }
+
+  function clearLibraryFilters() {
+    setLibText('');
+    setLibEdition('all');
+    setLibTag('');
+    setLibSort('default');
+    setLibVisible(LIBRARY_PAGE_SIZE);
+  }
+
+  function surpriseMe() {
+    const pick = pickRandomSeed(activeLibrarySeeds);
+    if (!pick?.seed) return;
+    setLibText(pick.seed);
+    setLibEdition('all');
+    setLibTag('');
+    setLibSort('default');
+    setLibVisible(LIBRARY_PAGE_SIZE);
+    showToast('🎲 Random seed picked — clear the search to see them all');
+  }
+
+  function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    void runSearch({ query, edition, version, count });
+  }
+
+  async function runSearch(params: SearchParams) {
+    const { query: searchText, edition: searchEdition, version: searchVersion, count: searchCount } = params;
     setError('');
     setResult(null);
 
-    if (query.trim().length < 8) {
+    if (searchText.trim().length < 8) {
       setError('Please describe the seed you want in a little more detail.');
       return;
     }
 
     setActivePageTab('finder');
+    setLastSearch(params);
+    rememberSearch(searchText);
 
     // Save search history for logged-in users
     if (user) {
-      saveSearchHistory(user.id, query).catch(() => {});
+      saveSearchHistory(user.id, searchText).catch(() => {});
     }
 
-    const searchKey = makeLocalSearchKey(query, edition, version, count);
+    const searchKey = makeLocalSearchKey(searchText, searchEdition, searchVersion, searchCount);
     const savedSearch = loadSavedSearch(searchKey);
     if (savedSearch) {
       setResult({ ...savedSearch, cached: true, provider: 'saved-browser-library' });
@@ -472,10 +368,10 @@ function HomeContent() {
       return;
     }
 
-    const exactLibraryMatches = findLibraryMatches(2);
+    const exactLibraryMatches = findLibraryMatches(true, searchText, searchCount);
     if (exactLibraryMatches.length) {
       setResult({
-        query,
+        query: searchText,
         generatedAt: new Date().toISOString(),
         disclaimer: 'Returned from your saved seed library. Verify seeds in the listed Minecraft version.',
         seeds: exactLibraryMatches,
@@ -493,7 +389,7 @@ function HomeContent() {
       const response = await fetch('/api/find-seeds', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query, edition, version, count: Number(count) })
+        body: JSON.stringify({ query: searchText, edition: searchEdition, version: searchVersion, count: Number(searchCount) })
       });
 
       const data = await response.json();
@@ -506,12 +402,12 @@ function HomeContent() {
       saveAiResult(searchKey, data);
       scrollToResults();
     } catch (err) {
-      const fallbackSeeds = findLibraryMatches(1);
+      const fallbackSeeds = findLibraryMatches(false, searchText, searchCount);
       const message = err instanceof Error ? err.message : 'Something went wrong while searching.';
 
       if (fallbackSeeds.length) {
         setResult({
-          query,
+          query: searchText,
           generatedAt: new Date().toISOString(),
           disclaimer: 'Google AI is busy, so these matching seeds are shown from Other Seeds. Try AI search again in a few seconds.',
           seeds: fallbackSeeds,
@@ -530,7 +426,6 @@ function HomeContent() {
     }
   }
 
-
   const homeJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
@@ -544,7 +439,10 @@ function HomeContent() {
 
   async function copySeed(seed?: string) {
     if (!seed) return;
-    await navigator.clipboard.writeText(seed);
+    if (!(await copyToClipboard(seed))) {
+      showToast('Could not copy — select the seed and copy it manually');
+      return;
+    }
     setCopiedSeed(seed);
     showToast('📋 Seed copied!');
     setTimeout(() => setCopiedSeed(''), 1400);
@@ -763,16 +661,22 @@ function HomeContent() {
             <p>Your personal collection of favorite Minecraft seeds. Sign in on any device to access them.</p>
           </div>
 
-          {favorites.length > 0 ? (
+          {favoriteRows.length > 0 && (
+            <div className="result-actions">
+              <ExportButtons seeds={favorites} filename="seedfinder-favorites" onDone={showToast} />
+            </div>
+          )}
+
+          {favoriteRows.length > 0 ? (
             <div className="seed-grid">
-              {favorites.map((seed, index) => (
-                <article className="seed-card" key={`fav-${seed.id || index}`}>
+              {favoriteRows.map(({ id: rowId, seed }, index) => (
+                <article className="seed-card" key={`fav-${rowId}`}>
                   <div className="seed-top">
                     <h3>{seed.title || `Seed ${index + 1}`}</h3>
                     <button
                       className="fav-remove-btn"
                       type="button"
-                      onClick={() => seed.id && removeFromFavorites(seed.id)}
+                      onClick={() => removeFromFavorites(rowId)}
                       title="Remove from favorites"
                     >
                       ✕
@@ -825,8 +729,26 @@ function HomeContent() {
             id="query"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !loading) {
+                e.preventDefault();
+                void runSearch({ query, edition, version, count });
+              }
+            }}
             placeholder="Example: Java 1.21 village near spawn with trial chamber, cherry grove, and coordinates..."
           />
+
+          {recentSearches.length > 0 && (
+            <div className="recent-searches" aria-label="Recent searches">
+              <span className="recent-label">🕘 Recent:</span>
+              {recentSearches.slice(0, 5).map((item) => (
+                <button key={item} type="button" className="chip-btn" title={item} onClick={() => setQuery(item)}>
+                  {item.length > 42 ? `${item.slice(0, 42)}…` : item}
+                </button>
+              ))}
+              <button type="button" className="chip-link" onClick={clearRecentSearches}>Clear</button>
+            </div>
+          )}
 
           {/* Quick 100+ Minecraft Tags */}
           <div style={{ margin: '8px 0 16px 0' }}>
@@ -918,7 +840,7 @@ function HomeContent() {
             >
               🎲 Try example
             </button>
-            <span className="helper-text">For fastest results choose 5 seeds. If AI is busy, matching Other Seeds will appear instantly.</span>
+            <span className="helper-text">For fastest results choose 5 seeds. If AI is busy, matching Other Seeds will appear instantly. Tip: press Ctrl+Enter to search.</span>
           </div>
         </form>
 
@@ -966,6 +888,13 @@ function HomeContent() {
                 <div className="query-pill">{result.cached ? '💾 Cached' : '🤖 AI Generated'}</div>
                 <div className="query-pill">📅 {new Date(result.generatedAt).toLocaleString()}</div>
               </div>
+            </div>
+
+            <div className="result-actions">
+              <button type="button" className="chip-btn" disabled={!lastSearch} onClick={shareResults}>
+                🔗 Share results
+              </button>
+              <ExportButtons seeds={result.seeds || []} filename="seedfinder-results" onDone={showToast} />
             </div>
 
             {result.disclaimer && <p className="notice">{result.disclaimer}</p>}
@@ -1112,7 +1041,7 @@ function HomeContent() {
             type="button"
             role="tab"
             aria-selected={activeSeedTab === 'saved'}
-            onClick={() => setActiveSeedTab('saved')}
+            onClick={() => switchSeedTab('saved')}
           >
             🌍 Other Seeds <span>{aiSavedSeeds.length}</span>
           </button>
@@ -1121,7 +1050,7 @@ function HomeContent() {
             type="button"
             role="tab"
             aria-selected={activeSeedTab === 'preloaded'}
-            onClick={() => setActiveSeedTab('preloaded')}
+            onClick={() => switchSeedTab('preloaded')}
           >
             📦 Built-in Seeds <span>{PRELOADED_SEEDS.length}</span>
           </button>
@@ -1131,9 +1060,78 @@ function HomeContent() {
           <AdsterraNativeBannerAd label="Other seeds advertisement" className="results-ad library-ad" />
         )}
 
-        {activeLibrarySeeds.length ? (
+        {activeLibrarySeeds.length > 0 && (
+          <div className="library-controls">
+            <div className="library-toolbar">
+              <input
+                type="search"
+                className="library-search"
+                placeholder="Search seeds, structures, biomes…"
+                aria-label="Search the seed library"
+                value={libText}
+                onChange={(e) => {
+                  setLibText(e.target.value);
+                  setLibVisible(LIBRARY_PAGE_SIZE);
+                }}
+              />
+              <select
+                aria-label="Filter by edition"
+                value={libEdition}
+                onChange={(e) => {
+                  setLibEdition(e.target.value as EditionFilter);
+                  setLibVisible(LIBRARY_PAGE_SIZE);
+                }}
+              >
+                <option value="all">All editions</option>
+                <option value="java">Java</option>
+                <option value="bedrock">Bedrock</option>
+              </select>
+              <select aria-label="Sort seeds" value={libSort} onChange={(e) => setLibSort(e.target.value as LibrarySort)}>
+                <option value="default">Default order</option>
+                <option value="version">Newest Minecraft version</option>
+                <option value="a-z">A–Z</option>
+              </select>
+              <button type="button" className="chip-btn" onClick={surpriseMe}>🎲 Surprise me</button>
+            </div>
+
+            {libraryTags.length > 0 && (
+              <div className="library-tags" role="group" aria-label="Filter by tag">
+                {libraryTags.map((tag) => {
+                  const selected = libTag.toLowerCase() === tag.toLowerCase();
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      className={`chip-btn ${selected ? 'active' : ''}`}
+                      aria-pressed={selected}
+                      onClick={() => {
+                        setLibTag(selected ? '' : tag);
+                        setLibVisible(LIBRARY_PAGE_SIZE);
+                      }}
+                    >
+                      {tag}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="library-count" aria-live="polite">
+              <span>
+                Showing {Math.min(libVisible, visibleLibrarySeeds.length)} of {visibleLibrarySeeds.length} seed
+                {visibleLibrarySeeds.length === 1 ? '' : 's'}
+              </span>
+              {libraryFiltersActive && (
+                <button type="button" className="chip-link" onClick={clearLibraryFilters}>Clear filters</button>
+              )}
+              <ExportButtons seeds={visibleLibrarySeeds} filename="seedfinder-library" onDone={showToast} />
+            </div>
+          </div>
+        )}
+
+        {visibleLibrarySeeds.length ? (
           <div className="library-grid detailed-library-grid">
-            {activeLibrarySeeds.slice(0, 12).map((seed, index) => (
+            {visibleLibrarySeeds.slice(0, libVisible).map((seed, index) => (
               <Fragment key={`${activeSeedTab}-${seed.seed}-${index}`}>
                 <article className="library-card detailed-library-card">
                   <div className="seed-top">
@@ -1231,7 +1229,17 @@ function HomeContent() {
           </div>
         ) : (
           <div className="empty-card library-empty">
-            No other seeds yet. Run a search; verified results will appear in this tab automatically.
+            {activeLibrarySeeds.length
+              ? 'No seeds match these filters. Try clearing the search or the tag.'
+              : 'No other seeds yet. Run a search; verified results will appear in this tab automatically.'}
+          </div>
+        )}
+
+        {visibleLibrarySeeds.length > libVisible && (
+          <div className="library-more">
+            <button type="button" className="secondary-btn" onClick={() => setLibVisible((n) => n + LIBRARY_PAGE_SIZE)}>
+              Show more seeds ({visibleLibrarySeeds.length - libVisible} left)
+            </button>
           </div>
         )}
       </section>
@@ -1267,6 +1275,7 @@ function HomeContent() {
         <nav className="footer-links" aria-label="Footer links">
           <a href="#seed-library" onClick={(e) => { e.preventDefault(); openOtherSeeds(); }}>Library</a>
           <a href="/seed-guides">Guides</a>
+          <a href="/tools">Tools</a>
           <a href="/about">About</a>
           <a href="/privacy">Privacy</a>
           <a href="/terms">Terms</a>

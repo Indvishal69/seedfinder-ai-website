@@ -1,107 +1,140 @@
 import { NextResponse } from 'next/server';
 import { localSeedCandidates } from '../../lib/seeds';
+import {
+  TtlCache,
+  buildPrompt,
+  extractJsonObject,
+  getGeminiKeys,
+  getGeminiModels,
+  normalizeSeeds,
+  sanitizeSearchInput,
+  searchCacheKey,
+  sourcesFromGrounding,
+  type SearchInput,
+} from '../../lib/gemini';
 
-/* Prompt sent to Google Gemini when GEMINI_API_KEY is configured. The model
-   returns real, web-grounded seeds with sources — never made-up numbers. */
-function buildPrompt(query: string, edition: string, version: string, count: number) {
-  return `
-You are a Minecraft seed expert. Find real, verified Minecraft seeds matching this request:
-"${query}"
-Edition: ${edition} | Version: ${version} | Number of results: ${count}
+// Google Search grounded answers can take longer than the 10s serverless default.
+export const maxDuration = 60;
 
-Return ONLY valid JSON (no markdown code blocks) with this exact shape:
-{
-  "seeds": [
-    {
-      "title": "short descriptive name",
-      "seed": "the exact seed number as a string",
-      "edition": "Java or Bedrock",
-      "version": "e.g. 1.21",
-      "spawn": "what is at spawn",
-      "confidence": "High/Medium/Low",
-      "whyMatches": "why this seed matches the request",
-      "tags": ["village", "desert", ...],
-      "features": [
-        {"name": "Desert Village", "type": "Village", "coordinates": "X: 160 Z: 50", "description": "..."}
-      ],
-      "sources": [
-        {"title": "Website article title", "website": "site.com", "url": "https://...", "evidence": "what the source says about this seed"}
-      ],
-      "notes": "verification notes"
-    }
-  ]
-};
+const TOTAL_BUDGET_MS = 50_000;
+const PER_ATTEMPT_MS = 30_000;
+const MAX_ATTEMPTS = 4;
 
-Rules:
-- Only include seeds you can attribute to real public websites (Minecraft seed lists, wikis, forums).
-- Include the source URL and a one-sentence evidence quote for every seed.
-- Never invent seed numbers or coordinates. If unsure, mark confidence "Low".
-- Prefer seeds that work on the requested edition and version.
-- Return at most ${count} seeds.
-`;
+// Identical searches are answered from memory for 6 hours (per server instance).
+const cache = new TtlCache<Record<string, unknown>>(6 * 60 * 60 * 1000, 200);
+
+type Attempt = { ok: true; payload: Record<string, unknown> } | { ok: false };
+
+async function askGemini(input: SearchInput, apiKey: string, model: string, timeoutMs: number): Promise<Attempt> {
+  let response: Response;
+  try {
+    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: buildPrompt(input) }] }],
+        tools: [{ google_search: {} }],
+        generationConfig: { temperature: 0.3, maxOutputTokens: 8192 },
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch {
+    // Network error or timeout: another key/model may still work.
+    return { ok: false };
+  }
+
+  if (!response.ok) {
+    // 429/5xx = busy, 401/403 = bad or exhausted key, 404 = model not available to this key.
+    return { ok: false };
+  }
+
+  const data = await response.json().catch(() => null);
+  const candidate = data?.candidates?.[0];
+  const text = (Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [])
+    .map((part: { text?: string }) => part?.text || '')
+    .join('');
+
+  const seeds = normalizeSeeds(extractJsonObject(text), input.count);
+  if (!seeds.length) {
+    return { ok: false };
+  }
+
+  const grounding = sourcesFromGrounding(candidate);
+  const fromSeeds = seeds.flatMap((seed) => seed.sources || []);
+
+  return {
+    ok: true,
+    payload: {
+      query: input.query,
+      generatedAt: new Date().toISOString(),
+      disclaimer: 'Web-grounded AI results — always verify seeds in your Minecraft edition and version before long-term play.',
+      seeds,
+      websitesUsed: fromSeeds,
+      rawGroundingSources: grounding,
+      provider: 'google-gemini',
+      providerMode: 'google-search-grounding',
+      requestedResults: input.count,
+    },
+  };
 }
 
 export async function POST(req: Request) {
-  let { query, edition = 'Any', version = 'Latest stable', count = 5 }: {
-    query?: string;
-    edition?: string;
-    version?: string;
-    count?: number;
-  } = await req.json().catch(() => ({}));
-
-  if (!query || typeof query !== 'string' || query.trim().length < 8) {
-    return NextResponse.json({ error: 'Please describe the seed you want in a little more detail.' }, { status: 400 });
+  const body = await req.json().catch(() => null);
+  const parsed = sanitizeSearchInput(body);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
+  const input = parsed.input;
 
-  count = Math.min(Math.max(Number(count) || 5, 1), 20);
-  const apiKey = process.env.GEMINI_API_KEY;
+  const keys = getGeminiKeys(process.env);
 
-  /* ---- Path 1: real AI search via Google Gemini ---- */
-  if (apiKey) {
-    try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: buildPrompt(query, edition, version, count) }] }],
-            generationConfig: { temperature: 0.4, maxOutputTokens: 4096 },
-          }),
-        }
-      );
+  /* ---- Path 1: real AI search via Google Gemini (with Google Search grounding) ---- */
+  if (keys.length) {
+    const cacheKey = searchCacheKey(input);
+    const cached = cache.get(cacheKey);
+    if (cached) {
+      return NextResponse.json({ ...cached, cached: true });
+    }
 
-      if (response.ok) {
-        const data = await response.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const cleaned = text.replace(/```json/g, '').replace(/```/g, '').trim();
-        try {
-          const parsed = JSON.parse(cleaned);
-          if (Array.isArray(parsed.seeds) && parsed.seeds.length) {
-            return NextResponse.json({
-              query,
-              generatedAt: new Date().toISOString(),
-              disclaimer: 'Web-grounded AI results — always verify seeds in your Minecraft edition and version before long-term play.',
-              seeds: parsed.seeds.map((s: any, i: number) => ({ ...s, id: `ai-${i}-${s.seed}` })),
-              provider: 'google-gemini',
-              cached: false,
-            });
-          }
-        } catch {
-          /* fall through to demo generator */
+    const models = getGeminiModels(process.env);
+    const deadline = Date.now() + TOTAL_BUDGET_MS;
+    let attempts = 0;
+
+    // Try each key with the primary model first, then fall back to the next model.
+    outer: for (const model of models) {
+      for (const key of keys) {
+        const remaining = deadline - Date.now();
+        if (attempts >= MAX_ATTEMPTS || remaining < 3_000) break outer;
+        attempts += 1;
+
+        const result = await askGemini(input, key, model, Math.min(PER_ATTEMPT_MS, remaining));
+        if (result.ok) {
+          cache.set(cacheKey, result.payload);
+          return NextResponse.json({ ...result.payload, cached: false });
         }
       }
-    } catch {
-      /* fall through to demo generator */
     }
+
+    // Keys are configured but none worked. Do not pass off made-up seeds as search results:
+    // the site shows matching saved seeds (or this message) instead.
+    return NextResponse.json(
+      { error: 'Google AI is busy right now. Try again in 30 seconds or open Other Seeds.' },
+      { status: 503 }
+    );
   }
 
   /* ---- Path 2: local demo generator (no API key configured) ---- */
-  const demo = localSeedCandidates({ query, edition, version, count });
+  const demo = localSeedCandidates({
+    query: input.query,
+    edition: input.edition,
+    version: input.version,
+    count: input.count,
+  });
   return NextResponse.json({
-    query,
+    query: input.query,
     generatedAt: new Date().toISOString(),
-    disclaimer: 'Demo mode: no Google Gemini API key configured, so these seeds were generated locally, not web-verified. Treat them as suggestions and test in-game.',
+    disclaimer:
+      'Demo mode: no Google AI API key configured, so these seeds were generated locally, not web-verified. Treat them as suggestions and test in-game.',
     seeds: demo,
     provider: 'demo-local-generator',
     cached: false,

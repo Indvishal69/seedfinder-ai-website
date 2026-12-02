@@ -3,7 +3,7 @@ import { seedGuides, siteUrl } from './lib/seedGuides';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
-  const staticRoutes = ['', '/seed-guides', '/tools', '/about', '/privacy', '/terms', '/contact'];
+  const staticRoutes = ['', '/seed-guides', '/tools', '/feed', '/about', '/privacy', '/terms', '/contact'];
 
   return [
     ...staticRoutes.map((route) => ({
