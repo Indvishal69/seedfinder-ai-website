@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Navbar from '../components/Navbar';
 import ToolsClient from './ToolsClient';
 
 export const metadata: Metadata = {
@@ -25,5 +26,10 @@ export const metadata: Metadata = {
 };
 
 export default function ToolsPage() {
-  return <ToolsClient />;
+  return (
+    <>
+      <Navbar activeTab="tools" />
+      <ToolsClient />
+    </>
+  );
 }

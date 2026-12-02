@@ -10,6 +10,18 @@ A Vercel-ready Next.js website that uses Google AI on the server to find real Mi
 - Source websites used for each seed
 - A combined "Websites used" list
 
+## Recent improvements
+
+- **Share a search**: the "Share results" button copies (or opens the phone share sheet for) a link like `/?q=village+near+spawn&edition=Java`; opening it runs the search.
+- **Download results**: save any result list, your favorites, or the filtered seed library as TXT, CSV or JSON.
+- **Seed library search**: search, filter by edition or tag, sort by Minecraft version or name, "Show more" paging (it used to stop at 12 seeds), and a "Surprise me" button.
+- **Recent searches** under the search box, and **Ctrl/Cmd + Enter** to search.
+- **Favorites fixes**: the remove button now works, and the same seed is not saved twice.
+- **AI search fixes**: reads `GOOGLE_AI_API_KEY`, `GOOGLE_AI_API_KEYS` and `GEMINI_API_KEY`; model is set with `GEMINI_MODEL` (default `gemini-2.5-flash-lite`); uses Google Search grounding; fails over between keys; caches identical searches for 6 hours. If Google AI is unavailable the site shows matching saved seeds instead of made-up ones.
+- **Smarter library matching**: generic words like "seed" or "java" no longer count as a match, so the AI is asked when the saved library has no strong match.
+- **Installable (PWA manifest)**, a friendly 404 / error page, navigation on the Tools page, and `/feed` in the sitemap.
+- The middleware no longer crashes every page when the Supabase environment variables are missing.
+
 ## Important: API key safety
 
 Do **not** put your Google AI API key in frontend code. This project reads the key only on the server from an environment variable:
