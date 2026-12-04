@@ -121,8 +121,7 @@ export default function SeedCard({
         {seed.seed && onShare && (
           <a
             href={`/feed?shareSeed=${encodeURIComponent(seed.seed)}&title=${encodeURIComponent(seed.title || 'Minecraft Seed')}&desc=${encodeURIComponent(seed.whyMatches || seed.spawn || '')}`}
-            className="copy-btn"
-            style={{ textDecoration: 'none', background: '#1c2833', color: '#4dedf4', border: '1px solid var(--mc-text-blue)' }}
+            className="copy-btn share-btn"
             title="Share this seed to Feed"
           >
             📤 Share

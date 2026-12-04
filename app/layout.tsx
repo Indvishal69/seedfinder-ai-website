@@ -19,7 +19,7 @@ function resolveSiteUrl(): URL {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#3d2b1f',
+  themeColor: '#0b0f14',
 };
 
 export const metadata: Metadata = {

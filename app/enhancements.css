@@ -1,201 +1,66 @@
-/* ============================================
-   Additions: library filters, share / download buttons,
-   recent searches, 404 + error pages, reduced motion.
-   Loaded after globals.css and reuses its colour variables.
-   ============================================ */
+/* ==========================================================================
+   Feature components: share/download actions, recent searches, library
+   filters. Uses the tokens defined in globals.css.
+   ========================================================================== */
 
-/* ----- Small buttons used for chips and actions ----- */
+/* ----- Chips ----- */
 .chip-btn {
-  font-family: var(--font-sans);
-  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-dim);
+  font-size: 0.82rem;
   font-weight: 600;
-  line-height: 1.2;
-  padding: 6px 12px;
-  background: #202020;
-  color: #4dedf4;
-  border: 1px solid #3d3d3d;
-  border-radius: 2px;
-  cursor: pointer;
-  white-space: nowrap;
-  text-shadow: none;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  line-height: 1.3;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
-.chip-btn:hover:not(:disabled) {
-  background: #2c3a40;
-  color: var(--mc-text-yellow);
-  border-color: var(--mc-text-yellow);
-}
+.chip-btn:hover:not(:disabled) { background: var(--surface-3); border-color: var(--green); color: var(--text); }
 
 .chip-btn.active,
 .chip-btn[aria-pressed='true'] {
-  background: #7b7bb6;
-  color: var(--mc-text-yellow);
-  border-color: #ffffff;
-}
-
-.chip-btn:focus-visible,
-.chip-link:focus-visible {
-  outline: 2px solid var(--mc-text-yellow);
-  outline-offset: 2px;
+  border-color: var(--green);
+  background: rgba(61, 220, 132, 0.16);
+  color: var(--green);
 }
 
 .chip-link {
-  font-family: var(--font-sans);
-  font-size: 0.85rem;
-  font-weight: 600;
   padding: 4px 6px;
-  background: none;
   border: 0;
-  color: #1d4ed8;
+  background: transparent;
+  color: var(--cyan);
+  font-size: 0.82rem;
+  font-weight: 600;
   text-decoration: underline;
-  text-shadow: none;
-  cursor: pointer;
+  text-underline-offset: 3px;
 }
 
-.chip-link:hover {
-  color: #1e3a8a;
-}
+.chip-link:hover { color: var(--text); }
 
 /* ----- Share + download row ----- */
-.result-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 16px;
-}
-
-.export-buttons {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.export-label {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #3f3f3f;
-}
+.result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; }
+.export-buttons { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.export-label { color: var(--text-dim); font-size: 0.85rem; font-weight: 600; }
 
 /* ----- Recent searches (under the search box) ----- */
-.recent-searches {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 4px 0 14px;
-}
-
-.recent-label {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #3f3f3f;
-}
+.recent-searches { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 14px; }
+.recent-label { color: var(--text-dim); font-size: 0.85rem; font-weight: 600; }
 
 /* ----- Seed library search, filters and paging ----- */
-.library-controls {
-  margin: 16px 0 8px;
-}
+.library-controls { display: grid; gap: 12px; margin: 0 0 20px; }
 
-.library-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
-}
+.library-toolbar { display: grid; grid-template-columns: minmax(200px, 1fr) auto auto auto; gap: 10px; align-items: center; }
+.library-toolbar select { width: auto; }
+.library-toolbar .chip-btn { justify-content: center; padding: 10px 14px; }
+.library-search { min-width: 0; }
 
-/* globals.css gives every input/select a large "inventory slot" look; keep it compact here */
-.library-toolbar input,
-.library-toolbar select {
-  padding: 8px 12px;
-  font-size: 1rem;
-  border-width: 3px;
-}
+.library-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 
-.library-search {
-  flex: 1 1 240px;
-  min-width: 0;
-}
+.library-count { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; color: var(--text-faint); font-size: 0.85rem; }
+.library-count .export-buttons { margin-left: auto; }
 
-.library-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.library-count {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin: 6px 0 16px;
-  font-size: 0.95rem;
-  color: #3f3f3f;
-}
-
-.library-count .export-buttons {
-  margin-left: auto;
-}
-
-.library-more {
-  display: flex;
-  justify-content: center;
-  margin-top: 20px;
-}
-
-/* ----- 404 and error pages ----- */
-.notfound {
-  max-width: 720px;
-  margin: 40px auto;
-  text-align: center;
-}
-
-.notfound-code {
-  font-family: var(--font-pixel);
-  font-size: clamp(3.5rem, 12vw, 6rem);
-  line-height: 1;
-  color: var(--mc-text-yellow);
-  text-shadow: 4px 4px 0 #3f3f3f;
-}
-
-.notfound p {
-  color: #d0d0d0;
-}
-
-.notfound-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 20px;
-}
-
-.notfound-links a,
-.notfound-links button {
-  text-decoration: none;
-}
-
-@media (max-width: 640px) {
-  .library-count .export-buttons {
-    margin-left: 0;
-  }
-}
-
-/* ----- Respect "reduce motion" ----- */
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
+.library-more { display: flex; justify-content: center; margin-top: 22px; }

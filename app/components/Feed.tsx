@@ -208,7 +208,7 @@ export default function Feed({ myPosts, userId }: { myPosts?: boolean; userId?: 
                     </button>
                   </>
                 ) : (
-                  <p style={{ color: '#cbd5e1', margin: 0, fontSize: '1rem' }}>Sign in to create posts and share your seeds.</p>
+                  <p>Sign in to create posts and share your seeds.</p>
                 )}
               </div>
             </div>
