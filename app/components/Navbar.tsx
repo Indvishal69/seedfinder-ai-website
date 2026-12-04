@@ -25,7 +25,7 @@ export default function Navbar({ activeTab }: { activeTab?: string }) {
 
       <nav className="top-nav" aria-label="Main navigation">
         <Link className="brand-lockup" href="/">
-          <img src="/favicon.svg" alt="SeedFinder AI Logo" style={{ width: 32, height: 32, borderRadius: 6, imageRendering: 'pixelated', border: '1px solid var(--mc-text-blue)' }} />
+          <img className="brand-logo" src="/favicon.svg" alt="SeedFinder AI Logo" width={34} height={34} />
           <span>SeedFinder<span className="brand-ai">AI</span></span>
         </Link>
 
@@ -61,13 +61,14 @@ export default function Navbar({ activeTab }: { activeTab?: string }) {
               </Link>
             </>
           )}
-          <div style={{ position: 'relative', margin: '4px 0', width: '100%', maxWidth: '220px' }}>
+          <div className="nav-search-wrap">
             <input
               type="text"
-              placeholder="🔍 Search Users..."
+              className="nav-search"
+              placeholder="🔍 Search users…"
+              aria-label="Search users"
               value={searchUser}
               onChange={(e) => setSearchUser(e.target.value)}
-              style={{ background: '#1e1e1e', color: '#fff', border: '2px solid #555', padding: '6px 12px', fontSize: '0.9rem', fontFamily: 'var(--font-sans)', width: '100%', borderRadius: '4px' }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && searchUser.trim()) {
                   window.location.href = `/u/${searchUser.trim()}`;

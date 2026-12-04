@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: '#3d2b1f',
-    theme_color: '#3d2b1f',
+    background_color: '#0b0f14',
+    theme_color: '#0b0f14',
     categories: ['games', 'utilities'],
     // Chrome only offers "Install app" when the manifest has a 192px and a 512px PNG icon.
     // The maskable one has extra padding so Android's round/squircle masks don't crop the logo.

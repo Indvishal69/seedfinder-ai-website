@@ -465,7 +465,7 @@ function HomeContent() {
       {/* Modern Nav */}
       <nav className="top-nav" aria-label="Main navigation">
         <a className="brand-lockup" href="#finder">
-          <img src="/favicon.svg" alt="SeedFinder AI Logo" style={{ width: 34, height: 34, borderRadius: 6, imageRendering: 'pixelated', border: '1px solid var(--mc-text-blue)' }} />
+          <img className="brand-logo" src="/favicon.svg" alt="SeedFinder AI Logo" width={34} height={34} />
           <span>SeedFinder<span className="brand-ai">AI</span></span>
         </a>
 
@@ -518,11 +518,12 @@ function HomeContent() {
             <span className="nav-icon">🛠️</span> Tools
           </a>
           
-          <div style={{ position: 'relative', margin: '4px 0', width: '100%', maxWidth: '220px' }}>
+          <div className="nav-search-wrap">
             <input 
               type="text" 
-              placeholder="🔍 Search Users..." 
-              style={{ background: '#1e1e1e', color: '#fff', border: '2px solid #555', padding: '6px 12px', fontSize: '0.9rem', fontFamily: 'var(--font-sans)', width: '100%', borderRadius: '4px' }}
+              className="nav-search"
+              placeholder="🔍 Search users…" 
+              aria-label="Search users"
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && (e.target as HTMLInputElement).value.trim() !== '') {
                   window.location.href = `/u/${(e.target as HTMLInputElement).value.trim()}`;
@@ -694,8 +695,7 @@ function HomeContent() {
                     {seed.seed && (
                       <a
                         href={`/feed?shareSeed=${encodeURIComponent(seed.seed)}&title=${encodeURIComponent(seed.title || 'Minecraft Favorite Seed')}&desc=${encodeURIComponent(seed.whyMatches || '')}`}
-                        className="copy-btn"
-                        style={{ textDecoration: 'none', background: '#1c2833', color: '#4dedf4', border: '1px solid var(--mc-text-blue)' }}
+                        className="copy-btn share-btn"
                         title="Share seed to Minecraft Hub Feed"
                       >
                         📤 Share
@@ -751,22 +751,17 @@ function HomeContent() {
           )}
 
           {/* Quick 100+ Minecraft Tags */}
-          <div style={{ margin: '8px 0 16px 0' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-              <span style={{ fontSize: '0.95rem', color: 'var(--mc-text-yellow)', fontWeight: 'bold' }}>🔥 100+ Tags:</span>
-              <span style={{ fontSize: '0.85rem', color: '#888' }}>Click any tag to auto-add to your seed search:</span>
+          <div className="tag-suggest-wrap">
+            <div className="tag-suggest-head">
+              <strong>🔥 100+ Tags</strong>
+              <span>Click any tag to add it to your seed search:</span>
             </div>
-            <div style={{ 
-              display: 'flex', 
-              gap: '6px', 
-              overflowX: 'auto', 
-              paddingBottom: '8px', 
-              scrollbarWidth: 'thin' 
-            }}>
+            <div className="tag-suggest-scroll">
               {POPULAR_TAGS.map((tag) => (
                 <button
                   key={tag}
                   type="button"
+                  className="tag-suggest"
                   onClick={() => {
                     const tagDesc = tag.replace(/([A-Z])/g, ' $1').trim();
                     setQuery((prev) => {
@@ -775,18 +770,6 @@ function HomeContent() {
                       return `${prev.trim()}, ${tagDesc}`;
                     });
                     showToast(`Added #${tag} to search!`);
-                  }}
-                  style={{
-                    background: '#202020',
-                    color: '#4dedf4',
-                    border: '1px solid #3d3d3d',
-                    padding: '4px 10px',
-                    fontSize: '0.9rem',
-                    fontFamily: 'var(--font-pixel-read)',
-                    borderRadius: '2px',
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                    transition: 'all 0.15s'
                   }}
                 >
                   #{tag}
@@ -939,8 +922,7 @@ function HomeContent() {
                     {seed.seed && (
                       <a
                         href={`/feed?shareSeed=${encodeURIComponent(seed.seed)}&title=${encodeURIComponent(seed.title || 'Discovered Minecraft Seed')}&desc=${encodeURIComponent(seed.whyMatches || seed.spawn || '')}`}
-                        className="copy-btn"
-                        style={{ textDecoration: 'none', background: '#1c2833', color: '#4dedf4', border: '1px solid var(--mc-text-blue)' }}
+                        className="copy-btn share-btn"
                         title="Share this seed to Minecraft Hub Social Feed"
                       >
                         📤 Share to Feed
@@ -1202,15 +1184,14 @@ function HomeContent() {
                     </div>
                   )}
 
-                  <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
-                    <button className="secondary-btn library-copy" style={{ flex: 1, margin: 0 }} type="button" onClick={() => copySeed(seed.seed)}>
+                  <div className="library-card-actions">
+                    <button className="secondary-btn library-copy" type="button" onClick={() => copySeed(seed.seed)}>
                       {copiedSeed === seed.seed ? '✓ Copied' : '📋 Copy seed'}
                     </button>
                     {seed.seed && (
                       <a
                         href={`/feed?shareSeed=${encodeURIComponent(seed.seed)}&title=${encodeURIComponent(seed.title || 'Minecraft Library Seed')}&desc=${encodeURIComponent(seed.whyMatches || seed.spawn || '')}`}
-                        className="secondary-btn"
-                        style={{ textDecoration: 'none', padding: '6px 12px', fontSize: '0.95rem', display: 'flex', alignItems: 'center', background: '#1c2833', color: '#4dedf4', border: '1px solid var(--mc-text-blue)' }}
+                        className="secondary-btn share-btn"
                         title="Share this seed to Feed"
                       >
                         📤 Share

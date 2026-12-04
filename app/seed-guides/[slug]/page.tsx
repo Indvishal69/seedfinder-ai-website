@@ -27,7 +27,7 @@ export default async function SeedGuidePage({ params }: { params: Promise<{ slug
           <h1>{guide.title}</h1>
           <p>{guide.description}</p>
         </div>
-        <div style={{ whiteSpace: 'pre-line', lineHeight: 1.7, color: '#d0d0d0', fontFamily: 'var(--font-pixel-read)', fontSize: '1.4rem' }}>
+        <div className="guide-body">
           {guide.content}
         </div>
       </section>

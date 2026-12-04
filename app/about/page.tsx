@@ -18,7 +18,7 @@ export default function AboutPage() {
         </div>
         <div className="policy-card">
           <h2>How it works</h2>
-          <ul style={{ marginLeft: '24px', color: '#d0d0d0', lineHeight: 1.8 }}>
+          <ul>
             <li>Describe the world you want (edition, version, structures, biomes).</li>
             <li>AI searches the web with sources and returns real seed numbers with coordinates.</li>
             <li>Save your favorites to your account and access them on any device.</li>
