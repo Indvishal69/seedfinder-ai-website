@@ -58,6 +58,15 @@
 .library-toolbar .chip-btn { justify-content: center; padding: 10px 14px; }
 .library-search { min-width: 0; }
 
+/* On phones the filter bar becomes two columns. This lives here (not in globals.css) because
+   this file loads later and would otherwise override a mobile rule written in globals.css. */
+@media (max-width: 820px) {
+  .library-toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .library-search { grid-column: 1 / -1; }
+  .library-toolbar select { width: 100%; }
+  .library-toolbar .chip-btn { grid-column: 1 / -1; }
+}
+
 .library-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .library-count { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; color: var(--text-faint); font-size: 0.85rem; }
