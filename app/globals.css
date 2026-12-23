@@ -676,10 +676,13 @@ select {
 
 /* ===== Home: search panel ===== */
 .search-panel { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+/* Grid items default to min-width:auto, so one wide child (the tag chip row) can stretch the
+   whole column. Letting them shrink keeps the chip row scrolling inside its own box. */
+.search-panel > * { min-width: 0; }
 
 .form-card > label { display: block; margin-bottom: 10px; font-size: 1.05rem; font-weight: 700; }
 
-.tag-suggest-wrap { margin: 12px 0 18px; }
+.tag-suggest-wrap { min-width: 0; max-width: 100%; margin: 12px 0 18px; }
 .tag-suggest-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 8px; }
 .tag-suggest-head strong { color: var(--gold); font-size: 0.92rem; }
 .tag-suggest-head span { color: var(--text-faint); font-size: 0.82rem; }
@@ -1136,7 +1139,7 @@ select {
 
 .composer-input-area { flex: 1; display: grid; gap: 12px; min-width: 0; }
 .composer-input-area p { margin: 0; color: var(--text-dim); }
-.composer-fields { display: grid; grid-template-columns: 1fr 140px; gap: 10px; }
+.composer-fields { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 10px; }
 .post-submit { justify-self: end; }
 
 .feed-list h2 { margin: 0 0 14px; font-size: 1.4rem; }
@@ -1250,7 +1253,7 @@ select {
 .tool-note { margin: 10px 0 0; color: var(--text-faint); font-size: 0.84rem; }
 
 .coord-grid { display: grid; gap: 12px; margin-bottom: 14px; }
-.coord-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.coord-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 
 .tool-swap {
   justify-self: start;
@@ -1332,7 +1335,7 @@ select {
 
 @media (max-width: 1024px) {
   .hero-inner,
-  .search-panel { grid-template-columns: 1fr; }
+  .search-panel { grid-template-columns: minmax(0, 1fr); }
   .pro-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -1341,9 +1344,7 @@ select {
   .mobile-ad { display: flex; justify-content: center; width: 100%; overflow: hidden; }
   .mobile-search-ad { display: block; }
   .sidebar-ad { display: none; }
-  .controls { grid-template-columns: 1fr; }
-  .library-toolbar { grid-template-columns: 1fr 1fr; }
-  .library-search { grid-column: 1 / -1; }
+  .controls { grid-template-columns: minmax(0, 1fr); }
   .seed-tabs { display: flex; width: 100%; }
   .seed-tab { flex: 1; justify-content: center; }
   .community-banner-actions { flex: 1 1 100%; min-width: 0; }
@@ -1353,12 +1354,12 @@ select {
   .shell { width: calc(100% - 20px); gap: 20px; padding-bottom: 48px; }
   .hero { border-radius: 22px; }
   .hero-cta-row > * { flex: 1 1 100%; }
-  .pro-stats { grid-template-columns: 1fr; }
+  .pro-stats { grid-template-columns: minmax(0, 1fr); }
   .composer-header { flex-direction: column; }
   .composer-input-area { width: 100%; }
-  .composer-fields { grid-template-columns: 1fr; }
+  .composer-fields { grid-template-columns: minmax(0, 1fr); }
   .profile-header { flex-direction: column; align-items: flex-start; }
-  .tool-stats { grid-template-columns: 1fr; }
+  .tool-stats { grid-template-columns: minmax(0, 1fr); }
   .seed-box .copy-btn,
   .daily-seed-box .copy-btn { flex: 1 1 auto; }
   .seed-top { flex-direction: column; }
