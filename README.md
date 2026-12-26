@@ -207,3 +207,9 @@ Recommended Vercel setting:
 ```env
 GEMINI_MODEL=gemini-2.5-flash-lite
 ```
+
+## Ads and sign-in settings
+
+**Ads.** The page has labelled ad slots (social bar, 728x90 / 320x50 / 300x250 banners, native banners). They are empty boxes until you add your ad network codes in `app/lib/adConfig.ts`, or as the `NEXT_PUBLIC_ADSTERRA_*` variables listed in `.env.example`. Banner and native snippets run inside a sandboxed iframe; the social bar loads Adsterra's script on the page.
+
+**Sign-in links.** Where the link in the sign-in email lands is decided by the Supabase project, not by this code. In the Supabase dashboard open *Authentication -> URL Configuration* and set the Site URL to `https://seedfinder-ai-website.vercel.app`, then add `https://seedfinder-ai-website.vercel.app/**` (and `http://localhost:3000/**` for local work) to the Redirect URLs. To make the email show the 6-digit code the sign-in window asks for, add `{{ .Token }}` to the *Magic Link* and *Confirm signup* email templates.

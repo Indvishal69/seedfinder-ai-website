@@ -1010,11 +1010,10 @@ select {
 .footer-copy { display: block; margin-top: 18px; color: var(--text-faint); }
 
 /* ===== Ads =====
-   Placeholder slots with no real ad code inside are hidden so visitors never see empty
-   "Advertisement" boxes; they show up automatically once ad code is injected. */
+   Every slot is a labelled box. Ad code from app/lib/adConfig.ts is rendered inside it. */
 .ad-unit {
   max-width: 100%;
-  padding: 6px 10px;
+  padding: 6px 10px 8px;
   border: 1px dashed var(--border);
   border-radius: 10px;
   color: var(--text-faint);
@@ -1022,11 +1021,16 @@ select {
   text-align: center;
 }
 
-.ad-unit > span { display: block; letter-spacing: 0.06em; text-transform: uppercase; }
-.ad-unit:not(:has(> :not(span))),
+.ad-unit > span { display: block; margin-bottom: 4px; letter-spacing: 0.06em; text-transform: uppercase; }
 .ad-placeholder { display: none; }
-.social-bar-ad { padding: 0; border: 0; }
-.desktop-ad { display: flex; justify-content: center; max-width: 100%; overflow: hidden; }
+.ad-frame { display: block; max-width: 100%; margin: 0 auto; border: 0; }
+.ad-size-728x90 { width: min(100%, 768px); min-height: 124px; }
+.ad-size-320x50 { width: min(100%, 340px); min-height: 84px; }
+.ad-size-300x250 { width: min(100%, 340px); min-height: 284px; }
+.ad-size-320x50,
+.ad-size-300x250 { margin-inline: auto; }
+.native-ad { min-height: 120px; }
+.desktop-ad { display: flex; flex-direction: column; align-items: center; max-width: 100%; overflow: hidden; }
 .mobile-ad { display: none; }
 .responsive-ad-stack { display: flex; justify-content: center; width: 100%; max-width: 100%; overflow: hidden; }
 .results-ad { margin: 14px 0; }
@@ -1341,7 +1345,7 @@ select {
 
 @media (max-width: 820px) {
   .desktop-ad { display: none; }
-  .mobile-ad { display: flex; justify-content: center; width: 100%; overflow: hidden; }
+  .mobile-ad { display: flex; flex-direction: column; align-items: center; width: 100%; overflow: hidden; }
   .mobile-search-ad { display: block; }
   .sidebar-ad { display: none; }
   .controls { grid-template-columns: minmax(0, 1fr); }
