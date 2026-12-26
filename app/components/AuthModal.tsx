@@ -60,7 +60,7 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
           <span className="auth-icon">🔑</span>
           <h2>{mode === 'signin' ? 'Sign in to SeedFinder' : 'Create your account'}</h2>
           <p>
-            Enter your email. We'll send a one-time sign-in code — no password needed.
+            Enter your email. We'll send a one-time sign-in code or link — no password needed.
           </p>
         </div>
 
@@ -120,7 +120,8 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
                 />
               </div>
               <p className="auth-hint">
-                Check your inbox (and spam folder) for the 6-digit code.
+                Check your inbox (and spam folder) for the 6-digit code. You can also just tap the
+                sign-in link in the same email.
               </p>
               <button className="auth-submit" type="submit" disabled={loading || token.length !== 6}>
                 {loading ? 'Verifying...' : 'Verify code'}

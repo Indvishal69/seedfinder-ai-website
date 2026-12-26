@@ -46,8 +46,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Keep `user` in sync with Supabase. Without this, finishing the sign-in code in the modal
+  // (or returning from the email link) left the page showing "Sign in" until a manual reload.
   useEffect(() => {
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    let subscription: { unsubscribe: () => void } | undefined;
+    try {
+      const { data } = createBrowserClient().auth.onAuthStateChange((_event: string, session: any) => {
+        setUser(session?.user ?? null);
+        setLoading(false);
+      });
+      subscription = data?.subscription;
+    } catch {
+      // Supabase is not configured: demo mode, nothing to listen to.
+    }
+    return () => subscription?.unsubscribe();
   }, []);
 
   async function signIn(email: string) {

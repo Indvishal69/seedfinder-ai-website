@@ -12,9 +12,15 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
-/** Browser (client-side) Supabase client. Safe to use in components and event handlers. */
+let browserClient: any = null;
+
+/** Browser (client-side) Supabase client. Safe to use in components and event handlers.
+ *  In the browser every caller gets the same client: a login completed in the sign-in modal
+ *  must be seen by the auth listener in AuthProvider, which only works on a shared instance. */
 export function createBrowserClient(): any {
-  return createClient<Database>(supabaseUrl, supabaseAnonKey);
+  if (typeof window === 'undefined') return createClient<Database>(supabaseUrl, supabaseAnonKey);
+  if (!browserClient) browserClient = createClient<Database>(supabaseUrl, supabaseAnonKey);
+  return browserClient;
 }
 
 /* ---------------------------------------------------------------- */
