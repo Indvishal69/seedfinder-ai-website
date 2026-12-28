@@ -36,6 +36,7 @@ export type Database = {
           tags: string[];
           likes_count: number;
           comments_count: number;
+          pinned_at: string | null;
           created_at: string;
         };
         Insert: {
@@ -59,6 +60,7 @@ export type Database = {
           version?: string | null;
           coordinates?: string | null;
           tags?: string[];
+          pinned_at?: string | null;
         };
       };
       post_likes: {

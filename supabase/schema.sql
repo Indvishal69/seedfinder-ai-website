@@ -30,6 +30,7 @@ create table if not exists public.posts (
   tags text[] default '{}',
   likes_count int default 0,
   comments_count int default 0,
+  pinned_at timestamptz,
   created_at timestamptz default now()
 );
 
@@ -103,3 +104,6 @@ create policy "seed_library_public_select" on public.seed_library for select usi
 create policy "seed_library_insert" on public.seed_library for insert with check (auth.uid() = submitted_by);
 
 create policy "search_histories_own" on public.search_histories for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Community features (profile created on sign-up, post pictures, like/comment counters, pins):
+-- run supabase/migrations/20261228_community_features.sql after this file.
