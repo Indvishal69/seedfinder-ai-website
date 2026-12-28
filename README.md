@@ -210,6 +210,8 @@ GEMINI_MODEL=gemini-2.5-flash-lite
 
 ## Ads and sign-in settings
 
-**Ads.** The page has labelled ad slots (social bar, 728x90 / 320x50 / 300x250 banners, native banners). They are empty boxes until you add your ad network codes in `app/lib/adConfig.ts`, or as the `NEXT_PUBLIC_ADSTERRA_*` variables listed in `.env.example`. Banner and native snippets run inside a sandboxed iframe; the social bar loads Adsterra's script on the page.
+**Ads.** The page shows Adsterra ads: a social bar, 728x90 / 320x50 / 300x250 banners and native banners. The keys are in `app/lib/adConfig.ts` (taken from the original v1 site); each can be replaced, or all ads switched off, with the `NEXT_PUBLIC_ADS_ENABLED` / `NEXT_PUBLIC_ADSTERRA_*` variables listed in `.env.example`. Banner and native ads each run in their own small iframe; the social bar loads Adsterra's script on the page.
+
+**Community posts.** Signed-in players can post with a picture (shrunk in the browser, stored in the public `post-images` Storage bucket), like posts, comment and reply, delete their own posts and comments, and pin one post to the top of their profile. A profile row is created automatically at sign-up. The database side is in `supabase/migrations/20261228_community_features.sql`: run it once on a Supabase project that was set up from an older `supabase/schema.sql`.
 
 **Sign-in links.** Where the link in the sign-in email lands is decided by the Supabase project, not by this code. In the Supabase dashboard open *Authentication -> URL Configuration* and set the Site URL to `https://seedfinder-ai-website.vercel.app`, then add `https://seedfinder-ai-website.vercel.app/**` (and `http://localhost:3000/**` for local work) to the Redirect URLs. To make the email show the 6-digit code the sign-in window asks for, add `{{ .Token }}` to the *Magic Link* and *Confirm signup* email templates.
